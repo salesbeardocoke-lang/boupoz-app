@@ -22,26 +22,52 @@ class ErrorBoundary extends React.Component {
 }
 
 function LandingPage() {
+    const [mode, setMode] = React.useState('login');
     const [username, setUsername] = React.useState('');
+    const [password, setPassword] = React.useState('');
     const [loading, setLoading] = React.useState(false);
+    const [error, setError] = React.useState('');
+    const [refCode, setRefCode] = React.useState('');
+    const [showPassword, setShowPassword] = React.useState(false);
 
     React.useEffect(() => {
         // Auto redirect if already logged in
         if (window.Store.getUser()) {
             window.location.href = 'dashboard.html';
+            return;
+        }
+
+        // Check for referral code in URL
+        const ref = window.Store.getRefCodeFromURL();
+        if (ref) {
+            setRefCode(ref);
+            setMode('signup');
         }
     }, []);
 
-    const handleLogin = (e) => {
+    const handleSubmit = (e) => {
         e.preventDefault();
-        if (!username.trim()) return;
-        
+        if (!username.trim() || !password.trim()) {
+            setError('Please fill in all fields.');
+            return;
+        }
+
         setLoading(true);
-        // Simulate login delay
+        setError('');
+
         setTimeout(() => {
-            window.Store.login(username);
-            window.location.href = 'dashboard.html';
-        }, 800);
+            try {
+                if (mode === 'login') {
+                    window.Store.login(username, password);
+                } else {
+                    window.Store.register(username, password, refCode);
+                }
+                window.location.href = 'dashboard.html';
+            } catch (err) {
+                setError(err.message);
+                setLoading(false);
+            }
+        }, 600);
     };
 
     return (
@@ -53,9 +79,7 @@ function LandingPage() {
                     </div>
                     <span className="text-xl font-bold tracking-tight text-gray-900">Boupoz</span>
                 </div>
-                <div>
-                     {/* Placeholder for future links */}
-                </div>
+                <div></div>
             </nav>
 
             <div className="flex-1 flex flex-col md:flex-row items-center justify-center p-6 md:p-12 max-w-6xl mx-auto w-full gap-12">
@@ -70,51 +94,116 @@ function LandingPage() {
                     <p className="text-lg text-gray-600">
                         Join thousands of users earning up to 6,000 per month by doing tasks like transcription, writing, and data entry.
                     </p>
-                    
+
                     <div className="pt-4">
                         <div className="bg-white p-6 rounded-2xl shadow-xl border border-gray-100 max-w-sm">
-                            <h3 className="font-semibold text-gray-900 mb-4">Start Earning Today</h3>
-                            <form onSubmit={handleLogin} className="space-y-4">
+                            {/* Mode Toggle */}
+                            <div className="flex bg-gray-100 rounded-lg p-1 mb-5">
+                                <button
+                                    type="button"
+                                    onClick={() => { setMode('login'); setError(''); }}
+                                    className={`flex-1 py-2 text-sm font-medium rounded-md transition-colors ${mode === 'login' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'}`}
+                                >
+                                    Log In
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => { setMode('signup'); setError(''); }}
+                                    className={`flex-1 py-2 text-sm font-medium rounded-md transition-colors ${mode === 'signup' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'}`}
+                                >
+                                    Sign Up
+                                </button>
+                            </div>
+
+                            <h3 className="font-semibold text-gray-900 mb-4">
+                                {mode === 'login' ? 'Welcome Back' : 'Create Your Account'}
+                            </h3>
+
+                            {refCode && mode === 'signup' && (
+                                <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700 flex items-center gap-2">
+                                    <div className="icon-user-plus text-green-600"></div>
+                                    <span>You were invited! Referral code: <strong>{refCode}</strong></span>
+                                </div>
+                            )}
+
+                            {error && (
+                                <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700 flex items-center gap-2">
+                                    <div className="icon-circle-alert text-red-500"></div>
+                                    <span>{error}</span>
+                                </div>
+                            )}
+
+                            <form onSubmit={handleSubmit} className="space-y-4">
                                 <div>
-                                    <div className="flex justify-between items-center mb-1">
-                                        <label className="block text-sm font-medium text-gray-700">Choose a Username</label>
-                                        <button 
-                                            type="button"
-                                            onClick={() => setUsername('admin')}
-                                            className="text-xs text-[var(--primary-color)] hover:underline"
-                                        >
-                                            Use Admin Account
-                                        </button>
-                                    </div>
-                                    <input 
-                                        type="text" 
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Username</label>
+                                    <input
+                                        type="text"
                                         value={username}
                                         onChange={(e) => setUsername(e.target.value)}
                                         className="input-field"
-                                        placeholder="e.g. money_maker_99"
+                                        placeholder={mode === 'login' ? 'Enter your username' : 'Choose a username'}
+                                        autoComplete="username"
                                     />
                                 </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                                    <div className="relative">
+                                        <input
+                                            type={showPassword ? 'text' : 'password'}
+                                            value={password}
+                                            onChange={(e) => setPassword(e.target.value)}
+                                            className="input-field pr-10"
+                                            placeholder={mode === 'login' ? 'Enter your password' : 'Create a password (min 4 chars)'}
+                                            autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowPassword(!showPassword)}
+                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                                        >
+                                            <div className={`text-lg icon-${showPassword ? 'eye-off' : 'eye'}`}></div>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {mode === 'signup' && !refCode && (
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Referral Code <span className="text-gray-400">(optional)</span></label>
+                                        <input
+                                            type="text"
+                                            value={refCode}
+                                            onChange={(e) => setRefCode(e.target.value.toUpperCase())}
+                                            className="input-field"
+                                            placeholder="e.g. BPZ4A8K2M"
+                                        />
+                                    </div>
+                                )}
+
                                 <button type="submit" className="w-full btn btn-primary py-3" disabled={loading}>
                                     {loading ? (
                                         <>
                                             <div className="animate-spin icon-loader-2"></div>
-                                            <span>Creating Account...</span>
+                                            <span>{mode === 'login' ? 'Logging in...' : 'Creating Account...'}</span>
                                         </>
                                     ) : (
                                         <>
-                                            <span>Start Earning Now</span>
+                                            <span>{mode === 'login' ? 'Log In' : 'Sign Up & Start Earning'}</span>
                                             <div className="icon-arrow-right"></div>
                                         </>
                                     )}
                                 </button>
                             </form>
                             <p className="text-xs text-center text-gray-500 mt-4">
-                                By joining, you agree to our Terms of Service.
+                                {mode === 'login' ? (
+                                    <>Don't have an account? <button type="button" onClick={() => { setMode('signup'); setError(''); }} className="text-[var(--primary-color)] hover:underline font-medium">Sign up</button></>
+                                ) : (
+                                    <>Already have an account? <button type="button" onClick={() => { setMode('login'); setError(''); }} className="text-[var(--primary-color)] hover:underline font-medium">Log in</button></>
+                                )}
                             </p>
                         </div>
                     </div>
                 </div>
-                
+
                 <div className="flex-1 hidden md:block relative">
                    <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-indigo-100 rounded-full blur-3xl opacity-50 -z-10"></div>
                    <div className="grid grid-cols-2 gap-4">
@@ -161,7 +250,7 @@ function LandingPage() {
                    </div>
                 </div>
             </div>
-            
+
             <footer className="bg-white border-t border-gray-100 py-8 text-center text-gray-500 text-sm">
                 <p>&copy; {new Date().getFullYear()} Boupoz Inc. All rights reserved.</p>
             </footer>

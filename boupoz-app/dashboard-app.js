@@ -669,9 +669,14 @@ function LevelsPage({ user }) {
 }
 
 function ProfilePage({ user }) {
+    const [copied, setCopied] = React.useState(false);
+    const referralLink = window.Store.getReferralLink();
+
     const copyToClipboard = () => {
-        navigator.clipboard.writeText(`https://boupoz.com/register?ref=${user.referralCode}`);
-        alert('Copied!');
+        navigator.clipboard.writeText(referralLink).then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        });
     };
 
     return (
@@ -684,7 +689,10 @@ function ProfilePage({ user }) {
                     </div>
                     <h3 className="text-xl font-bold text-gray-900">{user.username}</h3>
                     <div className="mt-2 inline-flex items-center px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-sm font-medium">Level {user.level}</div>
-                    
+                    {user.referredBy && (
+                        <div className="mt-2 text-xs text-gray-500">Referred by: <span className="font-medium text-gray-700">{user.referredBy}</span></div>
+                    )}
+
                     <div className="mt-8 pt-6 border-t border-gray-100">
                         <h4 className="font-bold text-gray-900 mb-4">Support</h4>
                         <a href="https://wa.me/254717005857" target="_blank" className="btn bg-green-600 text-white w-full mb-3">
@@ -696,14 +704,38 @@ function ProfilePage({ user }) {
                     </div>
                 </div>
                 <div className="md:col-span-2 card">
-                    <h3 className="font-bold text-gray-900 mb-4">Referral Link</h3>
-                    <div className="flex gap-2 mb-6">
-                        <input readOnly value={`https://boupoz.com/register?ref=${user.referralCode}`} className="input-field bg-gray-50" />
-                        <button onClick={copyToClipboard} className="btn btn-primary"><div className="icon-copy"></div></button>
+                    <h3 className="font-bold text-gray-900 mb-4">Invite Friends</h3>
+                    <p className="text-sm text-gray-500 mb-3">Share this link with friends. When they sign up and complete tasks, you earn 10% commission automatically.</p>
+                    <div className="flex gap-2 mb-4">
+                        <input readOnly value={referralLink} className="input-field bg-gray-50 text-sm" />
+                        <button onClick={copyToClipboard} className={`btn ${copied ? 'bg-green-600 text-white' : 'btn-primary'} shrink-0`}>
+                            <div className={`icon-${copied ? 'check' : 'copy'}`}></div>
+                            <span className="hidden sm:inline">{copied ? 'Copied!' : 'Copy'}</span>
+                        </button>
                     </div>
-                    <div className="bg-gray-50 rounded-xl p-8 text-center border border-dashed border-gray-200">
-                        <p className="text-gray-500">Invite friends to earn 10% commission on their tasks.</p>
-                    </div>
+                    <div className="text-xs text-gray-400 mb-6">Your referral code: <span className="font-mono font-medium text-gray-600">{user.referralCode}</span></div>
+
+                    {user.referrals && user.referrals.length > 0 ? (
+                        <div className="bg-green-50 rounded-xl p-6 border border-green-200">
+                            <div className="flex items-center gap-2 mb-3">
+                                <div className="icon-users text-green-600"></div>
+                                <span className="font-bold text-green-800">{user.referrals.length} Referral{user.referrals.length !== 1 ? 's' : ''}</span>
+                            </div>
+                            <div className="space-y-2">
+                                {user.referrals.map((ref, i) => (
+                                    <div key={i} className="flex items-center gap-2 text-sm text-green-700">
+                                        <div className="icon-user-check text-xs"></div>
+                                        <span>{ref}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="bg-gray-50 rounded-xl p-8 text-center border border-dashed border-gray-200">
+                            <div className="icon-user-plus text-3xl text-gray-300 mb-3"></div>
+                            <p className="text-gray-500">No referrals yet. Share your link to start earning commissions!</p>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>
