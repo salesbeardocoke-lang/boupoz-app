@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Boupoz | Earn by Completing Tasks</title>
+    <meta name="description" content="Join Boupoz and earn money by completing daily tasks. Upgrade your level to earn more.">
+    
+    <!-- React & ReactDOM (Public CDN) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel (Public CDN) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons (Public CDN) -->
+    <link href="https://unpkg.com/lucide-static@0.344.0/font/lucide.min.css" rel="stylesheet">
+
+    <style type="text/tailwindcss">
+    @layer theme {
+        :root {
+            --primary-color: #4F46E5;
+            --primary-hover: #4338CA;
+            --secondary-color: #10B981;
+            --bg-color: #F3F4F6;
+            --card-bg: #FFFFFF;
+            --text-main: #111827;
+            --sidebar-width: 260px;
+        }
+    }
+
+    @layer components {
+        .btn {
+            @apply px-4 py-2 rounded-lg font-medium transition-colors duration-200 flex items-center justify-center gap-2;
+        }
+        .btn-primary {
+            @apply bg-[var(--primary-color)] text-white hover:bg-[var(--primary-hover)];
+        }
+        .input-field {
+            @apply w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-[var(--primary-color)] focus:border-transparent outline-none transition-all;
+        }
+    }
+    </style>
+</head>
+<body class="bg-[var(--bg-color)] text-[var(--text-main)] font-sans antialiased">
+    <div id="root"></div>
+
+    <!-- Application Scripts -->
+    <script type="text/babel" src="store.js"></script>
+    <script type="text/babel" src="app.js"></script>
+</body>
+</html>
